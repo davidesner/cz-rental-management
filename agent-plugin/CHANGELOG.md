@@ -5,6 +5,12 @@ Verzování dle [semver](https://semver.org/):
 - **minor** (`0.x.0`): nová funkce / sub-skill / command zachovávající stávající workflow
 - **major** (`x.0.0`): breaking change ve workflow nebo schema (např. přesun template do DB)
 
+## 2.1.1 - 2026-11-29
+
+### Changed
+
+- README: skilly pluginu nově servíruje i samotný konektor `/mcp` (MCP skills extension + nástroje `list_skills` / `read_skill`, čtené z GitHubu `main`). Obsah skillů se nemění.
+
 ## 2.1.0 - 2026-10-30
 
 ### Added

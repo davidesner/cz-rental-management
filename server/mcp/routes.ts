@@ -16,6 +16,7 @@ import {
   redirectKind,
 } from '../../core/auth/mcp-oauth.js';
 import type { DB } from '../../core/db/client.js';
+import type { SkillsPort } from '../../core/skills/catalog.js';
 import { oauthClient, user } from '../../core/db/schema.js';
 import {
   bearerToken,
@@ -64,6 +65,7 @@ export interface McpRouteDeps {
   secret: string;
   production: boolean;
   dispatch: InProcessFetch;
+  skills: SkillsPort;
 }
 
 /**
@@ -74,7 +76,12 @@ export interface McpRouteDeps {
 export function mcpRoutes(deps: McpRouteDeps) {
   const { auth, db, baseURL } = deps;
   const authenticate = createMcpAuthenticator({ auth, db, baseURL });
-  const handler = createMcpHttpHandler(deps.dispatch, baseURL);
+  const handler = createMcpHttpHandler({
+    dispatch: deps.dispatch,
+    baseURL,
+    skills: deps.skills,
+    links: { baseURL, secret: deps.secret },
+  });
   const protectedResource = {
     resource: mcpResource(baseURL),
     authorization_servers: [authIssuer(baseURL)],

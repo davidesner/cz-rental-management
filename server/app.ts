@@ -22,6 +22,10 @@ import { reminderRoutes } from './routes/reminders.js';
 import { paymentBreakdownRoutes } from './routes/payment-breakdown.js';
 import { bankRoutes, cronRoutes } from './routes/bank.js';
 import { mcpRoutes } from './mcp/routes.js';
+import { skillFileRoutes } from './routes/skill-files.js';
+import { createGithubSkills } from './skills/github.js';
+import { skillsConfigFromEnv } from './skills/config.js';
+import type { SkillsPort } from '../core/skills/catalog.js';
 import type { InProcessEnv } from './middleware/auth.js';
 import type { DB } from '../core/db/client.js';
 import type { Auth } from '../core/auth/better-auth.js';
@@ -29,6 +33,8 @@ import type { AuthContext } from '../core/auth/context.js';
 
 export interface AppDeps {
   db: DB;
+  /** Where the agent skills come from; GitHub (`SKILLS_*` env) unless a test injects its own. */
+  skills?: SkillsPort;
 }
 
 export interface AppEnv {
@@ -44,10 +50,15 @@ type HonoApp = Hono<AppEnv>;
 export function buildApp(deps: AppDeps): HonoApp {
   const app = new Hono<AppEnv>();
   const auth = createAuth(deps.db);
+  const skills = deps.skills ?? createGithubSkills(skillsConfigFromEnv());
+  const baseURL = resolveBaseUrl();
+  const secret = process.env.BETTER_AUTH_SECRET ?? '';
 
   app.onError(errorMiddleware);
 
-  app.use('*', secureHeaders({
+  // Skill files are served under their own, stricter headers (a sandboxing CSP
+  // in server/routes/skill-files.ts); secureHeaders would overwrite them.
+  const secure = secureHeaders({
     contentSecurityPolicy: {
       defaultSrc: ["'self'"],
       // Vite injects inline styles; React/TanStack don't ship inline scripts at runtime
@@ -66,7 +77,8 @@ export function buildApp(deps: AppDeps): HonoApp {
     xContentTypeOptions: 'nosniff',
     referrerPolicy: 'strict-origin-when-cross-origin',
     permissionsPolicy: { camera: [], microphone: [], geolocation: [] },
-  }));
+  });
+  app.use('*', (c, next) => (c.req.path === '/api/skill-files' ? next() : secure(c, next)));
 
   app.use('*', async (c, next) => {
     c.set('auth', auth);
@@ -83,11 +95,16 @@ export function buildApp(deps: AppDeps): HonoApp {
   app.route('/', mcpRoutes({
     auth,
     db: deps.db,
-    baseURL: resolveBaseUrl(),
-    secret: process.env.BETTER_AUTH_SECRET ?? '',
+    baseURL,
+    secret,
     production: process.env.VERCEL_ENV === 'production',
     dispatch: (req: Request, env: InProcessEnv) => app.fetch(req, env),
+    skills,
   }));
+
+  // Skill files behind signed links from `read_skill`: the signature is the
+  // authentication, so this sits before the auth middleware too.
+  app.route('/api', skillFileRoutes(skills, { baseURL, secret }));
 
   // Auth routes must remain unauthenticated
   app.route('/api', authRoutes(auth));

@@ -17,6 +17,12 @@ Claude Desktop) i ChatGPT (desktop, Codex).
 - **Skill `init`** + command **`/rental-management:init`** (jen Claude): založí pracovní
   složku s dokumenty, nebo přerovná existující
 
+Stejné skilly servíruje i samotný konektor: `/mcp` je čte z GitHubu (`main`, složka
+`agent-plugin/skills/`) a dává je agentům přes MCP skills extension a přes nástroje
+`list_skills` / `read_skill`. Klient bez pluginu (ChatGPT na webu, holý konektor v claude.ai)
+tak postup dostane taky; plugin je pořád pohodlnější cesta, protože skilly načte lokálně
+a přidá command.
+
 ## Instalace
 
 ### Claude (Cowork, claude.ai, Claude Desktop)

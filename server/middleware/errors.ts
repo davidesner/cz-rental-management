@@ -9,6 +9,7 @@ const statusByKind: Record<string, number> = {
   unauthenticated: 401,
   bad_request: 400,
   must_change_password: 403,
+  unavailable: 503,
 };
 
 export function errorMiddleware(err: Error, c: Context) {

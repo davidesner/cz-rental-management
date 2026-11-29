@@ -5,7 +5,9 @@ export type AppErrorKind =
   | 'validation'
   | 'unauthenticated'
   | 'bad_request'
-  | 'must_change_password';
+  | 'must_change_password'
+  /** A dependency the request needs is not reachable right now (503). */
+  | 'unavailable';
 
 export class AppError extends Error {
   constructor(

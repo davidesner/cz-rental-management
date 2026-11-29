@@ -3,6 +3,11 @@ import { RentalApiClient, RentalApiError } from '../../mcp/client.js';
 import { addAllTools } from '../../mcp/tools/index.js';
 import type { ToolDefinition, ToolSink } from '../../mcp/tools/sink.js';
 import { IN_PROCESS_USER, type InProcessEnv } from '../middleware/auth.js';
+import { AppError } from '../../core/errors.js';
+import type { SkillsPort } from '../../core/skills/catalog.js';
+import { createSkillsExtension } from '../skills/extension.js';
+import type { LinkConfig } from '../skills/links.js';
+import { skillsTools } from './skills-tools.js';
 
 /** Server `instructions`: what the model needs before its first call. */
 export const MCP_INSTRUCTIONS = [
@@ -12,6 +17,7 @@ export const MCP_INSTRUCTIONS = [
   'Money is always integer haléře (CZK x 100). Dates are YYYY-MM-DD.',
   'Ids come from list/get tools, never invent them.',
   'Never compute money in your head: use the reconciliation and payment-breakdown tools, which do the arithmetic.',
+  'Procedures: list_skills, then read_skill; follow the skill that matches the task.',
 ].join(' ');
 
 const SERVER_INFO = { name: 'rental-management', title: 'Rental management', version: '1.0.0' };
@@ -55,6 +61,10 @@ function errorResult(text: string): CallToolResult {
 function toolError(name: string, e: unknown): CallToolResult {
   if (e instanceof RentalApiError) {
     return errorResult(JSON.stringify({ status: e.status, error: e.body }, null, 2));
+  }
+  // Tools that do not go through the REST client (skills) fail with an AppError.
+  if (e instanceof AppError) {
+    return errorResult(JSON.stringify({ error: { kind: e.kind, message: e.message } }, null, 2));
   }
   console.error(`[mcp] tool ${name} failed`, e);
   return errorResult('Internal error');
@@ -120,11 +130,24 @@ async function refuseListen(req: Request): Promise<Response | null> {
  * The tools are the same definitions the stdio npm package serves
  * (mcp/tools/), bound per request to an in-process REST client for that user.
  */
-export function createMcpHttpHandler(dispatch: InProcessFetch, baseURL: string) {
+export interface McpHandlerOptions {
+  dispatch: InProcessFetch;
+  baseURL: string;
+  /** The skills served through `list_skills` / `read_skill` and the skills extension. */
+  skills: SkillsPort;
+  /** Signs the download links `read_skill` gives for binary files. */
+  links: LinkConfig;
+}
+
+export function createMcpHttpHandler(opts: McpHandlerOptions) {
+  const { dispatch, baseURL } = opts;
+  // One extension for every per-request server; it reads the same snapshot as list_skills / read_skill.
+  const skillsExtension = createSkillsExtension(opts.skills);
+  const skillTools = skillsTools({ skills: opts.skills, links: opts.links });
   const factory: McpServerFactory = ({ authInfo }) => {
     const client = inProcessClient(dispatch, baseURL, userIdOf(authInfo));
     const server = new McpServer(SERVER_INFO, { instructions: MCP_INSTRUCTIONS });
-    for (const tool of collectTools(client)) {
+    for (const tool of [...collectTools(client), ...skillTools]) {
       server.registerTool(
         tool.name,
         { description: tool.description, inputSchema: tool.parameters },
@@ -137,6 +160,7 @@ export function createMcpHttpHandler(dispatch: InProcessFetch, baseURL: string) 
         },
       );
     }
+    skillsExtension.attach(server);
     return server;
   };
   const handler = withoutJsonModeNotice(() =>

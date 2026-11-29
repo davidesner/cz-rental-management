@@ -301,6 +301,8 @@ The app is a **remote MCP server**: `https://<your-app>/mcp`, served by the same
 
 Tools are the same definitions as the stdio package (`mcp/tools/`): one tool per REST resource (`properties_list`, `contracts_get`, `payments_record_batch`, …). On `/mcp` they call the REST API in-process as the signed-in user, so org scoping and permissions are identical to the UI. Setup, revoking agents and smoke checks: [`DEPLOY.md`](./DEPLOY.md#remote-mcp-claude-chatgpt-claude-code).
 
+**Skills over MCP.** `/mcp` also serves the plugin's skills, so a client that only has the connector (ChatGPT on the web, a bare connector in claude.ai) still learns the procedures. Two surfaces, always both: the [MCP skills extension](https://github.com/modelcontextprotocol/modelcontextprotocol/pull/2640) (`skills/list`, `skills/get`, files as `skill://<name>/<file>` resources with digests) for clients that support it, and the `list_skills` / `read_skill` tools for the rest. The skills are read from GitHub at run time (`agent-plugin/skills/` on `main`, checked every 5 minutes with a conditional request), so a merged skill change reaches agents without a deploy. Code: [`core/skills/catalog.ts`](./core/skills/catalog.ts), [`server/skills/`](./server/skills), [`server/mcp/skills-tools.ts`](./server/mcp/skills-tools.ts).
+
 The **stdio package** [`@esnerda/cz-rental-management-mcp`](https://www.npmjs.com/package/@esnerda/cz-rental-management-mcp) still works for clients without remote MCP support. It runs via `npx` and authenticates with an API token:
 
 ```jsonc

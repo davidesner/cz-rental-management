@@ -10,9 +10,9 @@ export interface SkillsConfig {
   token: string | null;
 }
 
-/** The repository this app lives in: the plugin and its skills are part of it. */
-export const DEFAULT_SKILLS_REPO = 'davidesner/cz-rental-management';
-export const DEFAULT_SKILLS_DIR = 'agent-plugin/skills';
+/** The plugin's own repository (the marketplace for Claude and ChatGPT) and its skills folder. */
+export const DEFAULT_SKILLS_REPO = 'davidesner/cz-rental-management-plugins';
+export const DEFAULT_SKILLS_DIR = 'plugins/rental-management/skills';
 
 /**
  * From the environment. `SKILLS_REPO`, `SKILLS_REF` and `SKILLS_DIR` are

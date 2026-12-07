@@ -1,11 +1,15 @@
 {
   "name": "rental-management",
-  "description": "Správa pronájmu: konektor na rental-management a skilly pro roční vyúčtování a smlouvy",
+  "description": "Správa pronájmu: konektor na rental-management a skilly pro roční vyúčtování a smlouvy. Plugin žije v davidesner/cz-rental-management-plugins; tenhle marketplace na něj jen odkazuje, aby dřívější instalace dál dostávaly updaty.",
   "owner": { "name": "David Esner", "email": "esnerda@gmail.com" },
   "plugins": [
     {
       "name": "rental-management",
-      "source": "./agent-plugin",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/davidesner/cz-rental-management-plugins.git",
+        "path": "plugins/rental-management"
+      },
       "description": "Konektor na rental-management (remote MCP) a skilly pro roční vyúčtování, smlouvy a dodatky"
     }
   ]

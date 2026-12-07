@@ -2,7 +2,8 @@ import { AppError } from '../errors.js';
 
 /**
  * Agent skills (procedures) served over MCP. They are the plugin's skills
- * (`agent-plugin/skills/<name>/`, `SKILL.md` plus scripts and templates), read
+ * (`davidesner/cz-rental-management-plugins`, `plugins/rental-management/skills/<name>/`,
+ * `SKILL.md` plus scripts and templates), read
  * at run time through a `SkillsPort`, so a merged change reaches agents the
  * moment it lands on `main`, deploy or not.
  */

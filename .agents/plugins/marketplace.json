@@ -3,7 +3,11 @@
   "plugins": [
     {
       "name": "rental-management",
-      "source": { "source": "local", "path": "./agent-plugin" },
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/davidesner/cz-rental-management-plugins.git",
+        "path": "plugins/rental-management"
+      },
       "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
       "category": "Productivity"
     }

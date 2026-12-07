@@ -26,7 +26,7 @@ function fakeGithub(initial: Repo) {
     }
     if (path === `/git/trees/${state.repo.commit}?recursive=1`) {
       const tree = Object.entries(state.repo.files).map(([p, v]) => ({ path: p, type: 'blob', sha: blobSha(p), size: Buffer.byteLength(v) }));
-      return Response.json({ tree: [{ path: 'agent-plugin', type: 'tree', sha: 't' }, ...tree], truncated: false });
+      return Response.json({ tree: [{ path: 'plugins', type: 'tree', sha: 't' }, ...tree], truncated: false });
     }
     const blob = Object.keys(state.repo.files).find((p) => path === `/git/blobs/${blobSha(p)}`);
     if (blob) {
@@ -39,10 +39,10 @@ function fakeGithub(initial: Repo) {
 }
 
 const files = {
-  'agent-plugin/skills/a/SKILL.md': '---\ndescription: A\n---\n',
-  'agent-plugin/skills/a/scripts/r.py': 'print(1)',
-  'agent-plugin/skills/a/icon.png': Buffer.from([0x89, 0x50, 0x00, 0x01]),
-  'agent-plugin/README.md': 'outside the skills dir',
+  'plugins/p/skills/a/SKILL.md': '---\ndescription: A\n---\n',
+  'plugins/p/skills/a/scripts/r.py': 'print(1)',
+  'plugins/p/skills/a/icon.png': Buffer.from([0x89, 0x50, 0x00, 0x01]),
+  'plugins/p/README.md': 'outside the skills dir',
   'README.md': 'repository root',
 };
 
@@ -50,15 +50,17 @@ function setup(over: { token?: string | null } = {}) {
   const gh = fakeGithub({ commit: C1, files });
   let t = 0;
   const port = createGithubSkills(
-    { repo: REPO, ref: 'main', dir: 'agent-plugin/skills', token: over.token === undefined ? 'tok' : over.token },
+    { repo: REPO, ref: 'main', dir: 'plugins/p/skills', token: over.token === undefined ? 'tok' : over.token },
     { fetch: gh.fetch, now: () => t, ttlMs: 1000, retryMs: 100 },
   );
   return { gh, port, advance: (ms: number) => (t += ms) };
 }
 
 describe('skillsConfigFromEnv', () => {
-  it('defaults to this repository, main and agent-plugin/skills, without a token', () => {
-    expect(skillsConfigFromEnv({})).toEqual({ repo: 'davidesner/cz-rental-management', ref: 'main', dir: 'agent-plugin/skills', token: null });
+  it('defaults to the plugin repository, main and its skills folder, without a token', () => {
+    expect(skillsConfigFromEnv({})).toEqual({
+      repo: 'davidesner/cz-rental-management-plugins', ref: 'main', dir: 'plugins/rental-management/skills', token: null,
+    });
   });
   it('takes the escape hatches, trimming slashes off the directory', () => {
     expect(skillsConfigFromEnv({ SKILLS_REPO: 'x/y', SKILLS_REF: 'preview', SKILLS_DIR: '/skills/', SKILLS_GITHUB_TOKEN: ' t ' })).toEqual({
@@ -99,7 +101,7 @@ describe('GitHub skills source', () => {
   it('picks up a new commit after the TTL', async () => {
     const { gh, port, advance } = setup();
     await port.snapshot();
-    gh.state.repo = { commit: C2, files: { 'agent-plugin/skills/b/SKILL.md': '---\ndescription: B\n---\n' } };
+    gh.state.repo = { commit: C2, files: { 'plugins/p/skills/b/SKILL.md': '---\ndescription: B\n---\n' } };
     advance(1001);
     const s = await port.snapshot();
     expect(s.source.commit).toBe(C2);

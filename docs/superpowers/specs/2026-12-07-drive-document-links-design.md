@@ -58,8 +58,10 @@ here). Skill, script and version changes land there; this repo only gets the too
 - `rocni-vyuctovani/SKILL.md` and `smlouvy/SKILL.md`: before writing a doklad, run the script
   and store its `documentRef`. Idempotency checks compare against that same value. A short
   procedure for converting old path-based dokladů through the existing `*_list` / `*_update`
-  tools (cost statements, contract terms). Property tariffs have no update tool, so they are
-  reported, not converted.
+  tools (cost statements, contract terms, evidence lists).
+- New `property_tariffs_update` MCP tool and `PATCH /api/properties/:id/tariffs/:tariffId`:
+  fixes amounts, deductible note, `documentRef` and note in place; `validFrom` / `validTo`
+  stay immutable (SCD2).
 - Plugin version 2.3.0 (minor, new script) in both `plugin.json` files plus a CHANGELOG entry.
 - `mcp/tools/*` descriptions of `documentRef`: say "Drive link preferred, else path". The
   remote `/mcp` serves the same definitions, so the text reaches agents on deploy. The npm

@@ -24,7 +24,7 @@ const CreateCostStatementInput = z.object({
   totalAmount: z.number().int().describe('Total cost in haléře (CZK × 100)'),
   adjustmentAmount: z.number().int().optional().describe('Adjustment amount in haléře (negative = reduces cost charged to tenant, e.g. Fond oprav deduction)'),
   adjustmentNote: z.string().nullable().optional().describe('Human-readable explanation of adjustment'),
-  documentRef: z.string().nullable().optional().describe('Reference to source document (filename, invoice number, etc.)'),
+  documentRef: z.string().nullable().optional().describe('Source document of the statement. Prefer a Google Drive link (https://drive.google.com/file/d/<id>/view) so the web UI can open it; use an absolute file path only when the file is not on Drive. The rocni-vyuctovani skill script drive_link.py produces this value.'),
   issuedAt: DateStr.nullable().optional().describe('Date the document was issued'),
   note: z.string().nullable().optional().describe('Internal note'),
 });
@@ -38,7 +38,7 @@ const UpdateCostStatementInput = z.object({
   totalAmount: z.number().int().optional(),
   adjustmentAmount: z.number().int().optional(),
   adjustmentNote: z.string().nullable().optional(),
-  documentRef: z.string().nullable().optional(),
+  documentRef: z.string().nullable().optional().describe('Source document link or path; null clears it. Prefer a Google Drive link over a local path.'),
   issuedAt: DateStr.nullable().optional(),
   note: z.string().nullable().optional(),
 });

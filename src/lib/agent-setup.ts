@@ -17,16 +17,11 @@ export function mcpUrl(origin: string): string {
 export function agentSetupPrompt(origin: string): string {
   const url = mcpUrl(origin);
   return [
-    'Propoj se prosím s mou aplikací na správu pronájmu (Správa pronájmu, rental-management).',
+    `Připoj se k mé aplikaci Správa pronájmu přes MCP konektor ${url} (streamable HTTP, OAuth).`,
     '',
-    `Adresa konektoru: ${url} (MCP server, streamable HTTP, přihlášení přes OAuth).`,
-    '',
-    `1. Pokud tvoje aplikace umí instalovat pluginy z marketplace na GitHubu, přidej marketplace ${PLUGIN_MARKETPLACE} a nainstaluj z něj plugin ${PLUGIN_NAME}. Obsahuje konektor i postupy pro roční vyúčtování, smlouvy a založení pracovní složky s dokumenty. Když plugin přinese konektor s jinou adresou, nastav ho na tu výše.`,
-    '2. Pokud pluginy neumíš, přidej jen konektor na adrese výše. Postupy pak najdeš přímo v konektoru přes nástroje list_skills a read_skill.',
-    '3. Přihlášení dokončím v prohlížeči. Nechtěj po mně do chatu heslo, API token ani žádný kód.',
-    '4. Spojení ověř nástrojem me_get a napiš mi, pod jakým e-mailem a v jaké organizaci jsem přihlášený.',
-    '5. Nakonec mi nabídni založení pracovní složky s dokumenty podle postupu init.',
-    '',
-    'Když nějaký krok nemůžeš udělat sám, napiš mi přesně, kde mám co kliknout nebo jaký příkaz spustit.',
+    `1. Pokud tvoje aplikace umí pluginy z marketplace na GitHubu, přidej marketplace ${PLUGIN_MARKETPLACE} a nainstaluj plugin ${PLUGIN_NAME}. Konektor z pluginu nastav na adresu výše. Jinak přidej jen konektor.`,
+    '2. Přihlášení v prohlížeči dokončím já.',
+    '3. Ověř spojení nástrojem me_get a napiš mi e-mail a organizaci, pod kterou jsem přihlášený.',
+    '4. Nabídni mi založení pracovní složky podle postupu init.',
   ].join('\n');
 }

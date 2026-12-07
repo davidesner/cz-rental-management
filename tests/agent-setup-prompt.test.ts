@@ -10,7 +10,7 @@ describe('agent setup prompt', () => {
   it('names the plugin marketplace and the tools it relies on, nothing client-specific', () => {
     const p = agentSetupPrompt('http://localhost:5173');
     expect(p).toContain(PLUGIN_MARKETPLACE);
-    for (const tool of ['list_skills', 'read_skill', 'me_get']) expect(p).toContain(tool);
+    expect(p).toContain('me_get');
     expect(p).not.toMatch(/claude|codex|chatgpt|\/plugin install|codex plugin/i);
   });
 });

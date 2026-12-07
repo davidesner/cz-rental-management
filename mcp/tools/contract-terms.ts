@@ -16,7 +16,7 @@ const AddContractTermsInput = z.object({
   paymentDueDay: z.number().int().min(1).max(31).optional().describe('Day of month rent is due (1-31, default inherited from prior terms or 10)'),
   paymentAppliesTo: z.enum(['current', 'next']).optional().describe('"current" = due in same month as rent period; "next" = paid in advance (prior month). Default inherited.'),
   source: z.enum(['initial', 'addendum', 'change']).describe('Source of the terms change'),
-  documentRef: z.string().nullable().optional().describe('Link/path k zdrojovému dokumentu (URL na Drive/cesta na disk) — pro initial = původní smlouva, pro addendum/change = dodatek PDF'),
+  documentRef: z.string().nullable().optional().describe('Source document: for initial the original contract, for addendum/change the amendment PDF. Prefer a Google Drive link (https://drive.google.com/file/d/<id>/view) so the web UI can open it; use an absolute file path only when the file is not on Drive. The rocni-vyuctovani skill script drive_link.py produces this value.'),
   note: z.string().nullable().optional().describe('Internal note'),
 });
 
@@ -28,7 +28,7 @@ const UpdateContractTermsInput = z.object({
   paymentDueDay: z.number().int().min(1).max(31).optional().describe('Day of month rent is due (1-31)'),
   paymentAppliesTo: z.enum(['current', 'next']).optional().describe('"current" = due in same month; "next" = paid in advance (prior month)'),
   source: z.enum(['initial', 'addendum', 'change']).optional().describe('Source of the terms change'),
-  documentRef: z.string().nullable().optional().describe('Link/path k dokumentu — null odstraní, string nastaví'),
+  documentRef: z.string().nullable().optional().describe('Source document link or path; null clears it. Prefer a Google Drive link over a local path.'),
   note: z.string().nullable().optional().describe('Internal note'),
 });
 

@@ -14,7 +14,7 @@ const AddPropertyTariffInput = z.object({
   totalSvjAdvance: z.number().int().nonnegative().describe('Total SVJ monthly advance in haléře (CZK × 100)'),
   deductibleAmount: z.number().int().nonnegative().describe('Deductible portion (e.g. Fond oprav) not charged to tenant, in haléře'),
   deductibleNote: z.string().nullable().optional().describe('Description of what is deducted (e.g. "Fond oprav + správa")'),
-  documentRef: z.string().nullable().optional().describe('Link/path to source evidence list document (e.g. Google Drive URL, file path)'),
+  documentRef: z.string().nullable().optional().describe('Source evidence list document. Prefer a Google Drive link (https://drive.google.com/file/d/<id>/view) so the web UI can open it; use an absolute file path only when the file is not on Drive. The rocni-vyuctovani skill script drive_link.py produces this value.'),
   note: z.string().nullable().optional().describe('Internal note'),
 });
 

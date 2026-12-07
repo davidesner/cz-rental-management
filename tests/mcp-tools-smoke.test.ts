@@ -8,7 +8,7 @@ import { listTenants, createTenant } from '../mcp/tools/tenants.js';
 import { listContracts, createContract } from '../mcp/tools/contracts.js';
 import { listContractTerms, addContractTerms } from '../mcp/tools/contract-terms.js';
 import { listContractUtilities, addContractUtility, updateContractUtility } from '../mcp/tools/contract-utilities.js';
-import { listPropertyTariffs, addPropertyTariff } from '../mcp/tools/property-tariffs.js';
+import { listPropertyTariffs, addPropertyTariff, updatePropertyTariff } from '../mcp/tools/property-tariffs.js';
 import { listPayments, recordPayment, recordPaymentsBatch, deletePayment } from '../mcp/tools/payments.js';
 import { listCostStatements, createCostStatement, deleteCostStatement } from '../mcp/tools/cost-statements.js';
 import { listReconciliations, computeReconciliation } from '../mcp/tools/reconciliations.js';
@@ -155,6 +155,16 @@ describe('MCP tools smoke', () => {
     await addPropertyTariff(mcpClient, { propertyId, validFrom: '2024-01-01', totalSvjAdvance: 888400, deductibleAmount: 187800, deductibleNote: 'Fond oprav', note: null });
     const tariffs = await listPropertyTariffs(mcpClient, { propertyId });
     expect(tariffs).toHaveLength(1);
+    await dbClient.close();
+  });
+
+  it('property_tariffs_update opraví doklad na místě', async () => {
+    const { dbClient, mcpClient } = await bootstrap();
+    const prop = await createProperty(mcpClient, { name: 'P', address: null, note: null });
+    const created = await addPropertyTariff(mcpClient, { propertyId: prop.id, validFrom: '2024-01-01', totalSvjAdvance: 888400, deductibleAmount: 187800, documentRef: '/cesta/el.pdf' }) as { id: string };
+    const updated = await updatePropertyTariff(mcpClient, { propertyId: prop.id, tariffId: created.id, documentRef: 'https://drive.google.com/file/d/<id>/view' });
+    expect(updated).toMatchObject({ id: created.id, validFrom: '2024-01-01', totalSvjAdvance: 888400, documentRef: 'https://drive.google.com/file/d/<id>/view' });
+    expect(await listPropertyTariffs(mcpClient, { propertyId: prop.id })).toHaveLength(1);
     await dbClient.close();
   });
 

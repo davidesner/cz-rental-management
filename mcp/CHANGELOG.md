@@ -9,6 +9,18 @@ Bump verze v `mcp/package.json` je zároveň spouštěč releasu — po mergi do
 publikuje job `release-mcp` v `.github/workflows/ci.yml` balíček na npm. Verze
 v konstruktoru `FastMCP` v `mcp/index.ts` musí sedět, jinak CI failne.
 
+## Unreleased
+
+### Added
+
+- `property_tariffs_update` opraví existující řádek evidenčního listu na místě:
+  částky, poznámku k odečtu, `documentRef` nebo poznámku. `validFrom` a `validTo`
+  se nemění, nový předpis SVJ je nový řádek přes `property_tariffs_add`.
+
+### Changed
+
+- Popisy pole `documentRef` doporučují odkaz na Google Drive místo lokální cesty.
+
 ## 0.4.0 — 2026-10-30
 
 ### Added

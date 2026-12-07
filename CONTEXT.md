@@ -1,6 +1,6 @@
 # Správa pronájmu
 
-Domain glossary for the Czech residential rental-management app: one landlord's leases, the payments they receive and the annual settlement of advances against real costs. This file is the source of truth for wording in the UI, code, MCP tool descriptions and the agent plugin skills (`agent-plugin/skills/`). When a word here disagrees with what you are about to write, this file wins; when this file is wrong, fix it here first.
+Domain glossary for the Czech residential rental-management app: one landlord's leases, the payments they receive and the annual settlement of advances against real costs. This file is the source of truth for wording in the UI, code, MCP tool descriptions and the agent plugin skills (`plugins/rental-management/skills/` in `davidesner/cz-rental-management-plugins`). When a word here disagrees with what you are about to write, this file wins; when this file is wrong, fix it here first.
 
 Each entry gives the Czech UI term, the code identifier(s), what it is, and the words to avoid.
 
@@ -187,4 +187,4 @@ _Avoid_: floats, koruny in stored values
 
 ## Flagged ambiguities
 
-- **Nájemník leftovers** remain outside the UI: `server/mcp/handler.ts` (MCP server instructions), `agent-plugin/skills/rocni-vyuctovani/SKILL.md`, `agent-plugin/skills/smlouvy/SKILL.md`, `README_CZ.md`, and a historical entry in `mcp/CHANGELOG.md`.
+- **Nájemník leftovers** remain outside the UI: `server/mcp/handler.ts` (MCP server instructions), `skills/rocni-vyuctovani/SKILL.md` and `skills/smlouvy/SKILL.md` in the plugin repository, `README_CZ.md`, and a historical entry in `mcp/CHANGELOG.md`.

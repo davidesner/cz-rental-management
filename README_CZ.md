@@ -80,7 +80,7 @@ Persistovaný reconciliation řádek ukládá jen finální čísla per kind. Br
 | **Webová aplikace** (frontend + REST API) | Vercel | Source of truth — vlastní DB, auth, REST endpointy. UI je na review a opravy edge case'ů, ne na bulk zadávání dat. |
 | **Remote MCP server** | Vercel, stejný deployment (`/mcp`) | Streamable HTTP + OAuth 2.1. Claude, ChatGPT nebo Claude Code se připojí jen URL a přihlášením; jeden tool per resource, běží jako přihlášený uživatel. |
 | **Stdio MCP server** (legacy) | Lokálně u uživatele (`npx`) | Tytéž tooly jako npm balíček, tenký klient nad REST API s per-user API tokenem. |
-| **Agent plugin** (`agent-plugin/`) | Instalovatelný v Claude (Code, Cowork, claude.ai) i ChatGPT / Codex | Remote MCP konektor plus skilly, které naučí agenta roční vyúčtování a smlouvy. Sám se rozšiřuje per-property znalostmi. |
+| **Agent plugin** ([`cz-rental-management-plugins`](https://github.com/davidesner/cz-rental-management-plugins)) | Instalovatelný v Claude (Code, Cowork, claude.ai) i ChatGPT / Codex | Remote MCP konektor plus skilly, které naučí agenta roční vyúčtování a smlouvy. Sám se rozšiřuje per-property znalostmi. |
 
 ---
 
@@ -182,7 +182,6 @@ mcp/                  → Definice MCP toolů + samostatný stdio server (npm ba
   tools/              → Jeden soubor per resource vystavující MCP tooly
 tests/                → Vitest integration + service testy (fresh DB per test)
 drizzle/              → Generované SQL migrace
-agent-plugin/         → Agent plugin pro Claude + ChatGPT (přibalený MCP konektor, skilly: vyúčtování, smlouvy, init)
 ```
 
 `core/` je srdce — každý route handler a MCP tool je tenká slupka volající `core/services/*.ts`. Stejná business logika pohání HTTP i MCP. UI (`src/`) mluví jen s `/api`.
@@ -202,13 +201,13 @@ Detailní vysvětlení v [`CLAUDE.md`](./CLAUDE.md) a `core/services/reconciliat
 
 ## Agent plugin: architektura skillů
 
-Plugin obsahuje tři skilly. To, co se naučí a vyrobí, žije v pracovní složce uživatele, vedle dokumentů, kterých se to týká.
+Plugin žije ve vlastním repozitáři [`davidesner/cz-rental-management-plugins`](https://github.com/davidesner/cz-rental-management-plugins) (`plugins/rental-management/`) a obsahuje tři skilly. To, co se naučí a vyrobí, žije v pracovní složce uživatele, vedle dokumentů, kterých se to týká.
 
 ```mermaid
 flowchart TB
     M[Plugin marketplace<br/>nebo local --plugin-dir] -->|instalace| P
 
-    subgraph P["agent-plugin/"]
+    subgraph P["plugins/rental-management/"]
         direction LR
         SK1[skills/rocni-vyuctovani/<br/>SKILL.md + scripts/]
         SK2[skills/smlouvy/<br/>SKILL.md + templates/]
@@ -281,14 +280,14 @@ Schema datového souboru je zdokumentované v `scripts/example-pdf-data.json`.
 
 ## Agent plugin (Claude + ChatGPT)
 
-[`agent-plugin/`](./agent-plugin) spojuje MCP konektor se skilly. Tenhle repozitář je marketplace pro oba klienty:
+Plugin spojuje MCP konektor se skilly. Žije v [`davidesner/cz-rental-management-plugins`](https://github.com/davidesner/cz-rental-management-plugins) a tamten repozitář je marketplace pro oba klienty:
 
-- **Claude (Cowork, claude.ai, Desktop):** Customize → Plugins → Add marketplace → `davidesner/cz-rental-management`, nainstaluj `rental-management` a v záložce Connectors pluginu připoj konektor
-- **Claude Code (jen lokálně):** `/plugin install rental-management --marketplace davidesner/cz-rental-management`
-- **ChatGPT desktop / Codex:** `codex plugin marketplace add davidesner/cz-rental-management`, pak nainstaluj `rental-management@rental-management`
-- **Upload** (claude.ai, ChatGPT): zipy z `./scripts/build-plugin.sh [https://<tvoje-app>]`
+- **Claude (Cowork, claude.ai, Desktop):** Customize → Plugins → Add marketplace → `davidesner/cz-rental-management-plugins`, nainstaluj `rental-management` a v záložce Connectors pluginu připoj konektor
+- **Claude Code (jen lokálně):** `/plugin install rental-management --marketplace davidesner/cz-rental-management-plugins`
+- **ChatGPT desktop / Codex:** `codex plugin marketplace add davidesner/cz-rental-management-plugins`, pak nainstaluj `rental-management@rental-management`
+- **Upload** (claude.ai, ChatGPT): zipy z `./scripts/build-plugin.sh [https://<tvoje-app>]` v tamtom repozitáři
 
-Při prvním použití si konektor vyžádá přihlášení do aplikace (OAuth). Detaily: [`agent-plugin/README.md`](./agent-plugin/README.md).
+Tenhle repozitář si oba marketplace soubory nechává a odkazují do repa pluginu (zdroj `git-subdir`), takže instalace z `davidesner/cz-rental-management` dál dostávají updaty. Při prvním použití si konektor vyžádá přihlášení do aplikace (OAuth). Detaily: [README pluginu](https://github.com/davidesner/cz-rental-management-plugins/blob/main/plugins/rental-management/README.md).
 
 ## MCP server
 
@@ -327,10 +326,10 @@ Zdroj je v [`mcp/`](./mcp) (tooly + stdio entrypoint) a [`server/mcp/`](./server
 
 - [`CLAUDE.md`](./CLAUDE.md) — orientace pro AI agenty a contributory
 - [`DEPLOY.md`](./DEPLOY.md) — Vercel + Neon deployment checklist
-- [`agent-plugin/CHANGELOG.md`](./agent-plugin/CHANGELOG.md) — release notes pluginu
-- [`agent-plugin/skills/rocni-vyuctovani/SKILL.md`](./agent-plugin/skills/rocni-vyuctovani/SKILL.md) — skill ročního vyúčtování
-- [`agent-plugin/skills/smlouvy/SKILL.md`](./agent-plugin/skills/smlouvy/SKILL.md) — skill pro smlouvy
-- [`agent-plugin/skills/init/SKILL.md`](./agent-plugin/skills/init/SKILL.md) — skill pro založení pracovní složky
+- [CHANGELOG pluginu](https://github.com/davidesner/cz-rental-management-plugins/blob/main/plugins/rental-management/CHANGELOG.md) — release notes pluginu
+- [`rocni-vyuctovani/SKILL.md`](https://github.com/davidesner/cz-rental-management-plugins/blob/main/plugins/rental-management/skills/rocni-vyuctovani/SKILL.md) — skill ročního vyúčtování
+- [`smlouvy/SKILL.md`](https://github.com/davidesner/cz-rental-management-plugins/blob/main/plugins/rental-management/skills/smlouvy/SKILL.md) — skill pro smlouvy
+- [`init/SKILL.md`](https://github.com/davidesner/cz-rental-management-plugins/blob/main/plugins/rental-management/skills/init/SKILL.md) — skill pro založení pracovní složky
 
 ---
 

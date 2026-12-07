@@ -80,7 +80,7 @@ The persisted reconciliation row stores only the final numbers per kind. The bre
 | **Web app** (frontend + REST API) | Vercel | Source of truth — owns DB, auth, REST endpoints. UI is for review and edge-case correction, not bulk data entry. |
 | **Remote MCP server** | Vercel, same deployment (`/mcp`) | Streamable HTTP + OAuth 2.1. Claude, ChatGPT or Claude Code connect with just the URL and a sign-in; one tool per resource, running as the signed-in user. |
 | **Stdio MCP server** (legacy) | Locally at the user (`npx`) | The same tools as an npm package, wrapping the REST API with a per-user API token. |
-| **Agent plugin** (`agent-plugin/`) | User-installable in Claude (Code, Cowork, claude.ai) and ChatGPT / Codex | The remote MCP connector plus skills that teach the agent the annual reconciliation and contract workflows. Self-extends with per-property knowledge. |
+| **Agent plugin** ([`cz-rental-management-plugins`](https://github.com/davidesner/cz-rental-management-plugins)) | User-installable in Claude (Code, Cowork, claude.ai) and ChatGPT / Codex | The remote MCP connector plus skills that teach the agent the annual reconciliation and contract workflows. Self-extends with per-property knowledge. |
 
 ---
 
@@ -183,7 +183,6 @@ mcp/                  → MCP tool definitions + standalone stdio server (npm pa
   tools/              → One file per resource exposing MCP tools
 tests/                → Vitest integration + service tests (fresh-DB per test)
 drizzle/              → Generated SQL migrations
-agent-plugin/         → Agent plugin for Claude + ChatGPT (bundled MCP connector, skills: vyúčtování, smlouvy, init)
 ```
 
 `core/` is the heart — every route handler and MCP tool is a thin shell calling into `core/services/*.ts`. The same business logic backs HTTP and MCP. UI (`src/`) talks only to `/api`.
@@ -203,13 +202,13 @@ Detailed explanations in [`CLAUDE.md`](./CLAUDE.md) and `core/services/reconcili
 
 ## Agent plugin: skill architecture
 
-The plugin ships three skills. What they learn and produce lives in the user's own working folder, beside the documents it describes.
+The plugin lives in its own repository, [`davidesner/cz-rental-management-plugins`](https://github.com/davidesner/cz-rental-management-plugins) (`plugins/rental-management/`). It ships three skills. What they learn and produce lives in the user's own working folder, beside the documents it describes.
 
 ```mermaid
 flowchart TB
     M[Plugin marketplace<br/>or local --plugin-dir] -->|install| P
 
-    subgraph P["agent-plugin/"]
+    subgraph P["plugins/rental-management/"]
         direction LR
         SK1[skills/rocni-vyuctovani/<br/>SKILL.md + scripts/]
         SK2[skills/smlouvy/<br/>SKILL.md + templates/]
@@ -282,14 +281,14 @@ Schema for the data file is documented in `scripts/example-pdf-data.json`.
 
 ## Agent plugin (Claude + ChatGPT)
 
-[`agent-plugin/`](./agent-plugin) bundles the MCP connector with the skills. This repository is the marketplace for both clients:
+The plugin bundles the MCP connector with the skills. It lives in [`davidesner/cz-rental-management-plugins`](https://github.com/davidesner/cz-rental-management-plugins), which is the marketplace for both clients:
 
-- **Claude (Cowork, claude.ai, Desktop):** Customize → Plugins → Add marketplace → `davidesner/cz-rental-management`, install `rental-management`, then connect the connector from the plugin's Connectors tab
-- **Claude Code (local only):** `/plugin install rental-management --marketplace davidesner/cz-rental-management`
-- **ChatGPT desktop / Codex:** `codex plugin marketplace add davidesner/cz-rental-management`, then install `rental-management@rental-management`
-- **Upload** (claude.ai, ChatGPT): zips from `./scripts/build-plugin.sh [https://<your-app>]`
+- **Claude (Cowork, claude.ai, Desktop):** Customize → Plugins → Add marketplace → `davidesner/cz-rental-management-plugins`, install `rental-management`, then connect the connector from the plugin's Connectors tab
+- **Claude Code (local only):** `/plugin install rental-management --marketplace davidesner/cz-rental-management-plugins`
+- **ChatGPT desktop / Codex:** `codex plugin marketplace add davidesner/cz-rental-management-plugins`, then install `rental-management@rental-management`
+- **Upload** (claude.ai, ChatGPT): zips from `./scripts/build-plugin.sh [https://<your-app>]` in that repository
 
-On first use the connector asks for the app sign-in (OAuth). Details: [`agent-plugin/README.md`](./agent-plugin/README.md).
+This repository still carries the two marketplace files, pointing at the plugin repository (`git-subdir` source), so installs made from `davidesner/cz-rental-management` keep receiving updates. On first use the connector asks for the app sign-in (OAuth). Details: [plugin README](https://github.com/davidesner/cz-rental-management-plugins/blob/main/plugins/rental-management/README.md).
 
 ## MCP server
 
@@ -301,7 +300,7 @@ The app is a **remote MCP server**: `https://<your-app>/mcp`, served by the same
 
 Tools are the same definitions as the stdio package (`mcp/tools/`): one tool per REST resource (`properties_list`, `contracts_get`, `payments_record_batch`, …). On `/mcp` they call the REST API in-process as the signed-in user, so org scoping and permissions are identical to the UI. Setup, revoking agents and smoke checks: [`DEPLOY.md`](./DEPLOY.md#remote-mcp-claude-chatgpt-claude-code).
 
-**Skills over MCP.** `/mcp` also serves the plugin's skills, so a client that only has the connector (ChatGPT on the web, a bare connector in claude.ai) still learns the procedures. Two surfaces, always both: the [MCP skills extension](https://github.com/modelcontextprotocol/modelcontextprotocol/pull/2640) (`skills/list`, `skills/get`, files as `skill://<name>/<file>` resources with digests) for clients that support it, and the `list_skills` / `read_skill` tools for the rest. The skills are read from GitHub at run time (`agent-plugin/skills/` on `main`, checked every 5 minutes with a conditional request), so a merged skill change reaches agents without a deploy. Code: [`core/skills/catalog.ts`](./core/skills/catalog.ts), [`server/skills/`](./server/skills), [`server/mcp/skills-tools.ts`](./server/mcp/skills-tools.ts).
+**Skills over MCP.** `/mcp` also serves the plugin's skills, so a client that only has the connector (ChatGPT on the web, a bare connector in claude.ai) still learns the procedures. Two surfaces, always both: the [MCP skills extension](https://github.com/modelcontextprotocol/modelcontextprotocol/pull/2640) (`skills/list`, `skills/get`, files as `skill://<name>/<file>` resources with digests) for clients that support it, and the `list_skills` / `read_skill` tools for the rest. The skills are read from GitHub at run time (`plugins/rental-management/skills/` of the plugin repository on `main`, checked every 5 minutes with a conditional request), so a merged skill change reaches agents without a deploy of the app. Code: [`core/skills/catalog.ts`](./core/skills/catalog.ts), [`server/skills/`](./server/skills), [`server/mcp/skills-tools.ts`](./server/mcp/skills-tools.ts).
 
 The **stdio package** [`@esnerda/cz-rental-management-mcp`](https://www.npmjs.com/package/@esnerda/cz-rental-management-mcp) still works for clients without remote MCP support. It runs via `npx` and authenticates with an API token:
 
@@ -329,10 +328,10 @@ Source lives in [`mcp/`](./mcp) (tools + stdio entrypoint) and [`server/mcp/`](.
 
 - [`CLAUDE.md`](./CLAUDE.md) — orientation for AI agents and contributors
 - [`DEPLOY.md`](./DEPLOY.md) — Vercel + Neon deployment checklist
-- [`agent-plugin/CHANGELOG.md`](./agent-plugin/CHANGELOG.md) — plugin release notes
-- [`agent-plugin/skills/rocni-vyuctovani/SKILL.md`](./agent-plugin/skills/rocni-vyuctovani/SKILL.md) — annual reconciliation skill
-- [`agent-plugin/skills/smlouvy/SKILL.md`](./agent-plugin/skills/smlouvy/SKILL.md) — contracts skill
-- [`agent-plugin/skills/init/SKILL.md`](./agent-plugin/skills/init/SKILL.md) — workspace scaffolding skill
+- [Plugin CHANGELOG](https://github.com/davidesner/cz-rental-management-plugins/blob/main/plugins/rental-management/CHANGELOG.md) — plugin release notes
+- [`rocni-vyuctovani/SKILL.md`](https://github.com/davidesner/cz-rental-management-plugins/blob/main/plugins/rental-management/skills/rocni-vyuctovani/SKILL.md) — annual reconciliation skill
+- [`smlouvy/SKILL.md`](https://github.com/davidesner/cz-rental-management-plugins/blob/main/plugins/rental-management/skills/smlouvy/SKILL.md) — contracts skill
+- [`init/SKILL.md`](https://github.com/davidesner/cz-rental-management-plugins/blob/main/plugins/rental-management/skills/init/SKILL.md) — workspace scaffolding skill
 
 ---
 

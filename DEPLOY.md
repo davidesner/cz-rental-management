@@ -37,7 +37,7 @@ Pozn.: drizzle-kit potřebuje **direct** connection (ne pooled) — PgBouncer tr
    | `BETTER_AUTH_SECRET` | `openssl rand -base64 32` (min 32 chars — app fails to boot otherwise) | Production, Preview |
    | `BETTER_AUTH_URL` | `https://<your-app>.vercel.app` (nebo custom doména) | Production |
    | `BETTER_AUTH_TRUSTED_ORIGINS` | comma-separated list of allowed origins, e.g. `https://<your-app>.vercel.app,https://custom-domain.cz` — required for non-localhost `BETTER_AUTH_URL`, app fails to boot otherwise | Production, Preview |
-   | `SKILLS_GITHUB_TOKEN` | optional: fine-grained GitHub token, read-only Contents on the skills repo. `/mcp` reads `agent-plugin/skills/` from GitHub `main` at run time (`SKILLS_REPO`, `SKILLS_REF`, `SKILLS_DIR` override the defaults for a fork) | Production, Preview |
+   | `SKILLS_GITHUB_TOKEN` | optional: fine-grained GitHub token, read-only Contents on the skills repo. `/mcp` reads `plugins/rental-management/skills/` of `davidesner/cz-rental-management-plugins` from GitHub `main` at run time (`SKILLS_REPO`, `SKILLS_REF`, `SKILLS_DIR` override the defaults for a fork) | Production, Preview |
 
 4. Deploy: `vercel --prod` nebo push to `main`
 
@@ -269,12 +269,12 @@ Provozní poznámky:
   (`/api/:path*`) by k requestu přidala `?path=...` a rozbila podepsaný OAuth query;
   `server/vercel-query.ts` to navíc odstraňuje jako druhá pojistka.
 
-Nejjednodušší je nainstalovat **plugin** (`agent-plugin/`, viz README): konektor je v něm
-přibalený spolu se skilly. Samotný konektor skilly také nese: `/mcp` je čte z GitHubu
-(`main`, složka `agent-plugin/skills/`) a dává je agentům přes `list_skills` / `read_skill`
+Nejjednodušší je nainstalovat **plugin** (repo `davidesner/cz-rental-management-plugins`,
+viz README): konektor je v něm přibalený spolu se skilly. Samotný konektor skilly také nese:
+`/mcp` je čte z GitHubu (repo pluginu, `main`, složka `plugins/rental-management/skills/`) a dává je agentům přes `list_skills` / `read_skill`
 a přes MCP skills extension, takže klient bez pluginu (ChatGPT na webu, holý konektor
-v claude.ai) postup dostane taky. Merge do `main` se u agentů projeví do pěti minut, bez
-deploye. Připojení samotného konektoru:
+v claude.ai) postup dostane taky. Merge do `main` repa pluginu se u agentů projeví do pěti
+minut, bez deploye aplikace. Připojení samotného konektoru:
 
 ### Připojení v Claude
 
@@ -316,8 +316,8 @@ Proti cílové DB (`DATABASE_URL` v env nebo `.env`):
 4. Připoj konektor v Claude, potvrď souhlas a zeptej se "Jaké mám nemovitosti?"
    (očekává `properties_list`).
 
-Při změně produkční domény uprav i `agent-plugin/.mcp.json` (přibalený konektor pluginu)
-a bumpni verzi pluginu, jinak nainstalované pluginy míří na starou adresu.
+Při změně produkční domény uprav i `plugins/rental-management/.mcp.json` v repu pluginu
+(přibalený konektor) a bumpni verzi pluginu, jinak nainstalované pluginy míří na starou adresu.
 
 ### Stdio MCP (legacy)
 

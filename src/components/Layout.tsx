@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, CreditCard, FileText, House, LayoutGrid, LogOut, Menu, SlidersHorizontal, User, X } from 'lucide-react';
+import { Bot, ChevronLeft, ChevronRight, CreditCard, FileText, House, LayoutGrid, LogOut, Menu, SlidersHorizontal, User, X } from 'lucide-react';
 import { useMe } from '@/hooks/useMe';
 import { useSignOut } from './SignOutButton';
 import { api } from '@/lib/api';
@@ -23,6 +23,7 @@ const TITLES: Record<string, string> = {
   tenants: 'Nájemci',
   contracts: 'Pronájmy',
   payments: 'Platby',
+  agent: 'AI asistent',
   settings: 'Nastavení',
   reconciliations: 'Vyúčtování',
 };
@@ -177,10 +178,16 @@ export function ProtectedLayout() {
           })}
         </nav>
 
-        <NavLink to="/settings" className={({ isActive }) => cn(navClass({ isActive }), 'mt-auto')} title="Nastavení">
-          <SlidersHorizontal className="h-[17px] w-[17px] flex-none" strokeWidth={1.8} />
-          <span className={lbl}>Nastavení</span>
-        </NavLink>
+        <div className="mt-auto flex flex-col gap-0.5">
+          <NavLink to="/agent" className={navClass} title="AI asistent">
+            <Bot className="h-[17px] w-[17px] flex-none" strokeWidth={1.8} />
+            <span className={lbl}>AI asistent</span>
+          </NavLink>
+          <NavLink to="/settings" className={navClass} title="Nastavení">
+            <SlidersHorizontal className="h-[17px] w-[17px] flex-none" strokeWidth={1.8} />
+            <span className={lbl}>Nastavení</span>
+          </NavLink>
+        </div>
 
         <div className={cn('flex items-center gap-2.5 border-t border-line px-1 pt-2.5', collapsed && 'md:justify-center md:px-0')} title={me ? `${org?.orgName ?? ''}, ${me.user.email}` : undefined}>
           <div aria-hidden="true" className="flex h-[30px] w-[30px] flex-none items-center justify-center rounded-full border border-line bg-side text-xs font-semibold text-soft">

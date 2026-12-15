@@ -13,6 +13,14 @@ export interface CreateTariffInput {
   note?: string | null;
 }
 
+export interface UpdateTariffInput {
+  totalSvjAdvance?: number;
+  deductibleAmount?: number;
+  deductibleNote?: string | null;
+  documentRef?: string | null;
+  note?: string | null;
+}
+
 export interface TariffRow {
   id: string;
   propertyId: string;
@@ -57,4 +65,28 @@ export async function addPropertyTariff(db: DB, orgId: string, propertyId: strin
 export async function listPropertyTariffs(db: DB, orgId: string, propertyId: string, allowedPropertyIds: string[] | null): Promise<TariffRow[]> {
   await assertPropertyInOrg(db, orgId, propertyId, allowedPropertyIds);
   return db.select().from(propertyServiceTariff).where(eq(propertyServiceTariff.propertyId, propertyId)).orderBy(asc(propertyServiceTariff.validFrom));
+}
+
+/**
+ * Fix an evidenční list row in place (amounts, note, doklad). validFrom / validTo /
+ * propertyId are immutable: they define the SCD2 timeline. A new předpis is a new row
+ * via `addPropertyTariff`.
+ */
+export async function updatePropertyTariff(
+  db: DB, orgId: string, propertyId: string, tariffId: string,
+  allowedPropertyIds: string[] | null, input: UpdateTariffInput,
+): Promise<TariffRow> {
+  await assertPropertyInOrg(db, orgId, propertyId, allowedPropertyIds);
+  const where = and(eq(propertyServiceTariff.id, tariffId), eq(propertyServiceTariff.propertyId, propertyId));
+  const [existing] = await db.select().from(propertyServiceTariff).where(where);
+  if (!existing) throw new AppError('not_found', 'tariff not in property');
+
+  const patch: Record<string, unknown> = {};
+  for (const key of ['totalSvjAdvance', 'deductibleAmount', 'deductibleNote', 'documentRef', 'note'] as const) {
+    if (input[key] !== undefined) patch[key] = input[key];
+  }
+  if (Object.keys(patch).length === 0) return existing;
+
+  const [row] = await db.update(propertyServiceTariff).set(patch).where(where).returning();
+  return row!;
 }
